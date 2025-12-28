@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>توزيع الوحدات - استلام العمليات</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <div class="title">توزيع الوحدات</div>
+        <div class="subtitle">استلام العمليات • لوحة سحب وإفلات</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnOpenRoster">إعداد القائمة</button>
+      <button class="btn ghost" id="btnNewShift">بدء وردية جديدة</button>
+      <button class="btn ghost" id="btnAuto">توزيع تلقائي</button>
+      <button class="btn primary" id="btnCopy">نسخ النموذج</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="grid2">
+        <div class="field">
+          <label>المستلم</label>
+          <input id="receiver" list="rosterList" placeholder="اكتب الاسم أو اختر من القائمة"/>
+        </div>
+        <div class="field">
+          <label>النائب</label>
+          <input id="deputy" list="rosterList" placeholder="اكتب الاسم أو اختر من القائمة"/>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>ملاحظات</label>
+          <input id="notes" placeholder="مثال: تحديث"/>
+        </div>
+        <div class="field">
+          <label>وضع التوزيع</label>
+          <select id="autoMode">
+            <option value="rr">متوازن (Round-Robin)</option>
+            <option value="fill">تعبئة (لوس ثم ساندي ثم بوليتو)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="hint">اختصارات: انقر على الكرت لتحديده • اسحب للإنتقال • اضغط (S) لتغيير الحالة • (Del) للحذف</div>
+        <div class="seg">
+          <button class="chip" data-status="في الخدمة">في الخدمة</button>
+          <button class="chip" data-status="مشغول">مشغول</button>
+          <button class="chip" data-status="مشغول - اختبار">مشغول - اختبار</button>
+          <button class="chip" data-status="مشغول - تدريب">مشغول - تدريب</button>
+          <button class="chip" data-status="اجازة">اجازة</button>
+          <button class="chip" data-status="طلب غفوة">طلب غفوة</button>
+          <button class="chip danger" data-status="خارج الخدمة">خارج الخدمة</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="boardWrap">
+      <div class="board" id="board">
+        <div class="col" data-hospital="los">
+          <div class="colHead">
+            <div class="colTitle">🏥 مستشفى لوس</div>
+            <div class="colCount" id="count-los">0</div>
+          </div>
+          <div class="colBody" id="col-los"></div>
+        </div>
+
+        <div class="col" data-hospital="sandy">
+          <div class="colHead">
+            <div class="colTitle">🏥 مستشفى ساندي</div>
+            <div class="colCount" id="count-sandy">0</div>
+          </div>
+          <div class="colBody" id="col-sandy"></div>
+        </div>
+
+        <div class="col" data-hospital="bolito">
+          <div class="colHead">
+            <div class="colTitle">🏥 مستشفى بوليتو</div>
+            <div class="colCount" id="count-bolito">0</div>
+          </div>
+          <div class="colBody" id="col-bolito"></div>
+        </div>
+
+        <div class="col out" data-hospital="out">
+          <div class="colHead">
+            <div class="colTitle">⛔ خارج الخدمة</div>
+            <div class="colCount" id="count-out">0</div>
+          </div>
+          <div class="colBody" id="col-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="previewHead">
+        <div>
+          <div class="previewTitle">المعاينة النهائية</div>
+          <div class="previewSub">يتحدث تلقائيًا • جاهز للنسخ والإرسال</div>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="statLabel">في الميدان</div>
+            <div class="statVal" id="statField">0</div>
+          </div>
+          <div class="stat">
+            <div class="statLabel">خارج الخدمة</div>
+            <div class="statVal" id="statOut">0</div>
+          </div>
+        </div>
+      </div>
+
+      <pre class="preview" id="output"></pre>
+    </section>
+  </main>
+
+  <datalist id="rosterList"></datalist>
+
+  <!-- Roster Modal -->
+  <div class="modal" id="rosterModal" aria-hidden="true">
+    <div class="modalCard">
+      <div class="modalHead">
+        <div>
+          <div class="modalTitle">إعداد قائمة الأسماء والأكواد</div>
+          <div class="modalSub">الصق القائمة مرة واحدة فقط (اسم | كود) أو (اسم كود). بعدها كل شيء يصير سحب وإفلات.</div>
+        </div>
+        <button class="btn ghost" id="btnCloseRoster">إغلاق</button>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>استيراد القائمة</label>
+          <textarea id="rosterText" rows="10" placeholder="مثال:
+محمد تبر | D1
+سياف الاعور DA1
+فراس عسيري N2"></textarea>
+          <div class="mini">
+            يقبل: | أو مسافة • يوحّد الكود (D-1 → D1) • يحذف الرموز
+          </div>
+        </div>
+
+        <div class="field">
+          <label>إعدادات سريعة</label>
+          <div class="box">
+            <div class="row">
+              <button class="btn primary" id="btnImportRoster">حفظ القائمة</button>
+              <button class="btn ghost" id="btnClearRoster">مسح القائمة</button>
+            </div>
+            <div class="mini">
+              بعد الحفظ: اضغط "بدء وردية جديدة" لإضافة الجميع تلقائيًا على لوس (في الخدمة).
+            </div>
+            <hr class="hr"/>
+            <div class="mini strong">نصيحة للحصول على أسرع شغل:</div>
+            <ul class="mini">
+              <li>بدل OCR: انسخ النص من المصدر (أو من Google Sheet) والصقه هنا.</li>
+              <li>الـ OCR يبقى دائمًا غير مضمون مع الخلفيات الداكنة والنقاط—هذه الطريقة 100%.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="modalFoot">
+        <div class="mini">سيتم حفظ القائمة داخل المتصفح (LocalStorage) ولن تروح لو سكرت الصفحة.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status menu -->
+  <div class="menu" id="statusMenu" hidden>
+    <div class="menuItem" data-status="في الخدمة">في الخدمة</div>
+    <div class="menuItem" data-status="مشغول">مشغول</div>
+    <div class="menuItem" data-status="مشغول - اختبار">مشغول - اختبار</div>
+    <div class="menuItem" data-status="مشغول - تدريب">مشغول - تدريب</div>
+    <div class="menuItem" data-status="اجازة">اجازة</div>
+    <div class="menuItem" data-status="طلب غفوة">طلب غفوة</div>
+    <div class="menuItem danger" data-status="خارج الخدمة">خارج الخدمة</div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
